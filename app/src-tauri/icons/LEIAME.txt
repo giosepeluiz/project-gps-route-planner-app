@@ -1,0 +1,1 @@
+Os ícones são gerados a partir de ../app-icon.svg com: npm run tauri icon app-icon.svg

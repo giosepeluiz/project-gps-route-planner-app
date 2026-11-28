@@ -1,0 +1,57 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Routes Planner",
+  "version": "0.4.0",
+  "identifier": "de.arqueirover.rotas",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Routes Planner",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 720,
+        "minHeight": 520,
+        "center": true,
+        "decorations": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tiles.openfreemap.org; font-src 'self' data: https://tiles.openfreemap.org; connect-src 'self' ipc: http://ipc.localhost https://tiles.openfreemap.org; worker-src 'self' blob:; child-src blob:; object-src 'none'; base-uri 'self'; form-action 'none'"
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["rotas", "routes"]
+      },
+      "mobile": [
+        { "scheme": ["https", "http"], "host": "rotas.arqueirover.de", "appLink": true },
+        { "scheme": ["https", "http"], "host": "www.rotas.arqueirover.de", "appLink": true },
+        { "scheme": ["rotas", "routes"] }
+      ]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Travel",
+    "shortDescription": "A melhor ordem para as suas paradas de carro",
+    "copyright": "© 2026 Giosepe Luiz dos Santos",
+    "license": "MIT",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

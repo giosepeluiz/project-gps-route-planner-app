@@ -1,0 +1,38 @@
+[package]
+name = "rotas-app"
+description = "Planejador de Rotas para Windows, Linux e Android"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+# O sufixo _lib evita conflito de nome com o binário no Windows.
+name = "rotas_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+base64 = "0.22"
+tauri-plugin-deep-link = "2"
+tauri-plugin-trip-service = { path = "plugins/trip-service" }
+serde.workspace = true
+serde_json.workspace = true
+rotas-core = { path = "../../crates/rotas-core" }
+
+# Localização no celular: o plugin oficial do Tauri (Android e iOS).
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+tauri-plugin-geolocation = "2"
+
+# Janela para escolher a pasta da biblioteca e instância única nos computadores.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"
+
+# Localização nativa no Windows (a do WebView falha em apps de mesa).
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Devices_Geolocation", "Foundation", "Win32_System_WinRT"] }

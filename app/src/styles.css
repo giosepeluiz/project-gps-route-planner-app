@@ -1,0 +1,223 @@
+@import "tailwindcss";
+
+/* O tema vem do atributo data-theme no <html> (claro, escuro ou o do sistema, resolvido por script). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Paleta: cinzas quentes e neutros, superfícies sólidas e um só destaque (o azul
+ * da rota). Os componentes usam só estes nomes (bg-surface, text-muted…), então
+ * o tema escuro é só trocar os valores abaixo.
+ */
+:root {
+  --page: #e9e7e3;
+  --surface: #ffffff;
+  --surface-2: #f6f5f2;
+  --sunken: #ecebe7;
+  --hover: #f1efeb;
+  --line: #e6e3de;
+  --line-strong: #d3cfc8;
+  --ink: #1c1b19;
+  --ink-2: #45413c;
+  --muted: #6d675f;
+  --faint: #9b958c;
+  --on-ink: #ffffff;
+  --accent: #2456d6;
+  --shadow-panel: 0 1px 2px rgb(28 27 25 / 0.06), 0 6px 20px rgb(28 27 25 / 0.08);
+  --shadow-sheet: 0 -1px 2px rgb(28 27 25 / 0.05), 0 -8px 24px rgb(28 27 25 / 0.1);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --page: #0f0e0d;
+  --surface: #1b1a18;
+  --surface-2: #22211f;
+  --sunken: #131211;
+  --hover: #292826;
+  --line: #2e2c29;
+  --line-strong: #403d39;
+  --ink: #f1efeb;
+  --ink-2: #d5d1ca;
+  --muted: #a39d94;
+  --faint: #79736b;
+  --on-ink: #1b1a18;
+  --accent: #7c9cff;
+  --shadow-panel: 0 0 0 1px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.45);
+  --shadow-sheet: 0 -8px 24px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-sunken: var(--sunken);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-on-ink: var(--on-ink);
+  --color-accent: var(--accent);
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", Roboto, Cantarell, Inter, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+}
+
+/*
+ * Escala de texto inspirada no Google Maps. Com o tamanho "Pequeno" (base de
+ * 14 px, o padrão) dá: 11 px rótulos, 12 px secundário, 13 px listas, 14 px
+ * texto principal, 15–16 px títulos e 24 px o número de destaque. Os outros
+ * tamanhos escalam tudo junto, porque é tudo em rem.
+ */
+@theme {
+  --text-2xs: 0.7857rem;
+  --text-2xs--line-height: 1.35;
+  --text-xs: 0.8571rem;
+  --text-xs--line-height: 1.4;
+  --text-compact: 0.9286rem;
+  --text-compact--line-height: 1.4;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.43;
+  --text-md: 1.0714rem;
+  --text-md--line-height: 1.35;
+  --text-base: 1.1429rem;
+  --text-base--line-height: 1.4;
+  --text-lg: 1.2857rem;
+  --text-lg--line-height: 1.35;
+  --text-display: 1.7143rem;
+  --text-display--line-height: 1.1;
+}
+
+@utility shadow-panel {
+  box-shadow: var(--shadow-panel);
+}
+
+/* Posição atual na viagem: a seta do site (o tamanho muda com o zoom, pelo MapView). */
+.pin-me {
+  width: 40px;
+  height: 40px;
+  pointer-events: none;
+  transition: width 120ms linear, height 120ms linear;
+}
+.pin-me svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@utility shadow-sheet {
+  box-shadow: var(--shadow-sheet);
+}
+
+/* --- Só do app (docs/DESIGN.md) --- */
+:root {
+  --titlebar-h: 40px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  /* Painéis sobre o globo: a superfície a 82%, com desfoque. */
+  --glass: rgb(255 255 255 / 0.82);
+}
+:root[data-theme="dark"] {
+  --glass: rgb(27 26 24 / 0.82);
+}
+
+/* Balão do mapa (clique num local ou trecho), no mesmo vidro dos blocos. */
+.maplibregl-popup-content {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-panel);
+  padding: 0.875rem 1rem;
+  user-select: text;
+}
+.maplibregl-popup-close-button {
+  color: var(--muted);
+  font-size: 1.25rem;
+  padding: 0.125rem 0.5rem;
+}
+.maplibregl-popup-close-button:hover {
+  background: transparent;
+  color: var(--ink);
+}
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--surface);
+}
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--surface);
+}
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--surface);
+}
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--surface);
+}
+
+@utility glass {
+  background: var(--glass);
+  backdrop-filter: blur(16px) saturate(1.2);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* Com Mica no Windows, a janela é transparente: o fundo vem do sistema. */
+:root[data-mica] body {
+  background: transparent;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Botões da barra de título, com as medidas do Windows 11. */
+.caption-button {
+  width: 46px;
+  height: var(--titlebar-h);
+  display: grid;
+  place-items: center;
+  font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets";
+  font-size: 10px;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+}
+.caption-button:hover {
+  background: var(--hover);
+}
+.caption-button:active {
+  opacity: 0.7;
+}
+.caption-button.close:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+:root[data-window-blurred] .titlebar {
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

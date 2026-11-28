@@ -1,0 +1,38 @@
+[package]
+name = "rotas-core"
+description = "Motor do Planejador de Rotas: ordem das paradas, tempos, traçado, viagem e relatórios."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+regex = "1"
+url = "2"
+percent-encoding = "2"
+serde.workspace = true
+serde_json.workspace = true
+async-trait = "0.1"
+unicode-normalization = "0.1"
+tokio = { version = "1", features = ["rt", "macros", "time", "sync"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
+printpdf = { version = "0.12", default-features = false, features = ["jpeg"] }
+base64 = "0.22"
+sha2 = "0.10"
+# Mapas salvos: imagem em JPEG XL (codificador sem perdas, em Rust puro) e conversões de/para JPEG.
+zune-core = "0.5"
+zune-jpegxl = "0.5"
+jxl-oxide = { version = "0.12", default-features = false }
+zune-jpeg = "0.5"
+jpeg-encoder = "0.6"
+
+# Android: raízes de confiança embutidas (o verificador do sistema exige uma ponte em Kotlin).
+[target.'cfg(target_os = "android")'.dependencies]
+webpki-root-certs = "1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "macros", "time", "sync", "test-util"] }
+
+# Próximas fases (ver docs/PLANO.md):
+# keyring = "3"

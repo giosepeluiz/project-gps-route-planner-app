@@ -1,0 +1,33 @@
+# Rust e pacotes gerados
+/build/
+/target/
+**/target/
+
+# Interface
+node_modules/
+app/dist/
+
+# Tauri (gerados)
+app/src-tauri/gen/schemas/
+app/src-tauri/gen/android/app/build/
+app/src-tauri/gen/android/.gradle/
+app/src-tauri/gen/android/local.properties
+app/src-tauri/gen/android/keystore.properties
+*.keystore
+*.jks
+
+# Ambiente
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+desktop.ini
+public/maplibre/
+
+# Logs e regras de agentes (ficam só locais)
+/AGENTS.md
+/CLAUDE.md
+/docs/ALTERACOES.md
+/.claude/

@@ -1,0 +1,17 @@
+[default]
+description = "Serviço da viagem (Android): liga e desliga, atualiza o card, avisa, controla tela/brilho e recebe links compartilhados."
+permissions = [
+    "allow-start",
+    "allow-update",
+    "allow-alert",
+    "allow-leave-alert",
+    "allow-dismiss-leave-alert",
+    "allow-set-screen-mode",
+    "allow-take-shared-url",
+    "allow-take-leave-decision",
+    "allow-link-handling-enabled",
+    "allow-open-link-settings",
+    "allow-stop",
+    "allow-notification-permission",
+    "allow-install-apk",
+]
