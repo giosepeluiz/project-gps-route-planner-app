@@ -14,7 +14,7 @@
 
 **[📥 Baixar](#-baixar-e-instalar)** · **[✨ O que faz](#-o-que-os-apps-fazem)** · **[🖼️ Telas](#️-telas)** · **[🔐 Privacidade](#-privacidade-e-segurança)** · **[🛠️ Desenvolvedores](#️-para-desenvolvedores)** · **[📜 Histórico](#-histórico-de-versões)**
 
-<img src="docs/screenshots/01-pc-planejamento.png" width="860" alt="Routes Planner no Windows: mapa com a rota colorida pelas ruas, lista de paradas e Resumo">
+<img src="docs/screenshots/01-pc-planejamento-claro.png" width="860" alt="Routes Planner no Windows, tema claro: mapa de Lisboa com a rota colorida pelas ruas, lista de paradas e Resumo">
 
 </div>
 
@@ -70,24 +70,20 @@ Os arquivos ficam na página de **[Releases](https://github.com/giosepeluiz/proj
 
 ## 🖼️ Telas
 
-### Computador
+A mesma rota de exemplo (Lisboa, quatro paradas) no computador e no celular.
+
+### Computador (Windows)
 
 <p align="center">
-<img src="docs/screenshots/01-pc-planejamento.png" width="49%" alt="PC: planejamento da rota, com o mapa, as paradas e o Resumo">
-<img src="docs/screenshots/02-pc-gestor.png" width="49%" alt="PC: gestor de rotas em janela, com miniaturas, busca e agrupamento">
-</p>
-<p align="center">
-<img src="docs/screenshots/03-pc-viagem.png" width="49%" alt="PC: modo viagem com a seta em 3D e o traço que acompanha o carro">
-<img src="docs/screenshots/04-pc-escuro.png" width="49%" alt="PC: tema escuro com as configurações abertas">
+<img src="docs/screenshots/01-pc-planejamento-claro.png" width="49%" alt="PC, tema claro: mapa, paradas e Resumo com tempo total, saída, chegada e economia sobre a ordem digitada">
+<img src="docs/screenshots/02-pc-planejamento-escuro.png" width="49%" alt="PC, tema escuro: a mesma rota, com os trechos coloridos e as pílulas de tempo e distância">
 </p>
 
 ### Android
 
 <p align="center">
-<img src="docs/screenshots/05-android-planejamento.png" width="24%" alt="Android: mapa com a gaveta de planejamento em acordeão">
-<img src="docs/screenshots/06-android-viagem.png" width="24%" alt="Android: modo viagem com a faixa de chegada, tempo e distância">
-<img src="docs/screenshots/07-android-notificacao.png" width="24%" alt="Android: card fixo da viagem na barra de notificações">
-<img src="docs/screenshots/08-android-estatisticas.png" width="24%" alt="Android: estatísticas da viagem concluída, previsto e real">
+<img src="docs/screenshots/03-android-resumo-claro.png" width="30%" alt="Android, tema claro: gaveta em acordeão com o Resumo aberto sobre o mapa">
+<img src="docs/screenshots/04-android-planejamento-escuro.png" width="30%" alt="Android, tema escuro: botões do mapa à direita e a gaveta de planejamento recolhível">
 </p>
 
 ## 📖 Como usar
