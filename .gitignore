@@ -31,3 +31,6 @@ public/maplibre/
 /CLAUDE.md
 /docs/ALTERACOES.md
 /.claude/
+
+# Pasta local do autor (nunca commitar)
+/ignore/
