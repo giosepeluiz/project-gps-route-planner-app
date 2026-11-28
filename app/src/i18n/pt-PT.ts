@@ -252,7 +252,7 @@ const ptPT: Messages = {
     leaveYes: "Sim, a seguir",
     leaveNo: "Ainda não",
     achieveLabel: "Paragem concluída",
-    achieved: (name: string) => `Paragem ${name} concluída`,
+    stopDone: "Paragem concluída",
     testTrip: "Viagem de teste",
     testSpeed: "Velocidade do teste",
     testTag: "teste",

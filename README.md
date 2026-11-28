@@ -6,7 +6,7 @@
 
 ### A melhor ordem para as suas paradas de carro, agora como aplicativo para Windows, Linux, macOS e Android.
 
-[![Versão](https://img.shields.io/badge/versão-0.4.0%20beta-f59e0b?style=for-the-badge)](https://github.com/giosepeluiz/project-gps-route-planner-app/releases)
+[![Versão](https://img.shields.io/badge/versão-0.4.1%20beta-f59e0b?style=for-the-badge)](https://github.com/giosepeluiz/project-gps-route-planner-app/releases)
 [![Site](https://img.shields.io/badge/versão%20web-rotas.arqueirover.de-2456d6?style=for-the-badge&logo=vercel&logoColor=white)](https://rotas.arqueirover.de)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24c8db?style=for-the-badge&logo=tauri&logoColor=white)](https://tauri.app)
 [![Rust](https://img.shields.io/badge/motor-Rust-b7410e?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org)
@@ -156,6 +156,9 @@ Suba a versão (`Cargo.toml`, `app/package.json`, `app/src-tauri/tauri.conf.json
 
 ### 0.4 · modo viagem completo e links da rota
 
+- **Parada concluída (0.4.1):** ao chegar numa parada, o card da viagem troca as informações por um check verde, "Parada concluída" e o nome da parada, por alguns segundos, em vez de o aviso cobrir o card.
+- **Seta na rota (0.4.1):** colada na via, a seta segue sempre a direção da rota, mesmo que a bússola ou o GPS discordem; fora da via, pequenas oscilações são ignoradas.
+- **Centralizar (0.4.1):** o botão ao lado da bússola ficou só com o ícone.
 - **Traço e seta em sincronia:** o pedaço da rota já percorrido some junto com a seta, em tempo real.
 - **Alerta ao se afastar de uma parada:** a ~1 km o app pergunta se você já está seguindo; no Android, a pergunta chega como notificação interativa (**Sim, seguindo** / **Ainda não**), mesmo com o app em segundo plano.
 - **Câmera como no Waze:** parado por ~8 s, o mapa passa suavemente do 3D para a visão geral 2D da rota restante e volta ao 3D quando o carro anda. Dá para arrastar e girar o mapa à vontade e o botão **Centralizar** aparece ao lado da bússola.

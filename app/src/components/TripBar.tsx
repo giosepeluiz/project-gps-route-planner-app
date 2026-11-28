@@ -4,14 +4,14 @@ import type { Messages } from "../i18n";
 import { formatDuration, formatKm, formatTime } from "../lib/format";
 import { SIM_SPEEDS_KMH } from "../lib/trip-sim";
 import type { TripState } from "../lib/use-trip";
-import { SpinnerIcon } from "./icons";
+import { CheckIcon, SpinnerIcon } from "./icons";
 
 interface Props {
   t: Messages;
   trip: TripState;
   /** Nome de cada local da rota, por id. */
   labels: ReadonlyMap<string, string>;
-  /** "Parada X concluída": aparece deslizando por alguns segundos. */
+  /** Nome da parada recém-concluída: por alguns segundos o cartão mostra "Parada concluída" no lugar das informações. */
   achieved: string | null;
   /** No celular, com a gaveta expandida, o cartão reduz a altura para não encobri-la. */
   minimized?: boolean;
@@ -107,21 +107,26 @@ export function TripBar({ t, trip, labels, achieved, minimized = false, onPause,
             : "left-1/2 top-4 w-[min(32rem,calc(100%-2rem))] -translate-x-1/2"
       }`}
     >
-      {/* "Parada X concluída" desliza por cima da faixa. */}
-      <div
-        aria-live="polite"
-        className={`glass absolute inset-x-0 -top-1 z-10 rounded-[var(--radius-lg)] border border-line px-4 py-2 text-center text-compact font-medium shadow-panel transition-all duration-300 ${
-          achieved ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-full opacity-0"
-        }`}
-      >
-        {achieved ?? ""}
-      </div>
-
       <div
         className={`glass rounded-[var(--radius-lg)] border border-line shadow-panel transition-all duration-200 ${
           compactShort ? "px-3.5 py-2" : compact ? "px-4 py-3.5" : "px-4 py-3"
         }`}
       >
+        {achieved ? (
+          // Parada concluída: troca as informações da viagem por alguns segundos.
+          <div role="status" aria-live="polite" className="flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className={`grid shrink-0 place-items-center rounded-full bg-emerald-500 text-white ${compact ? "size-10" : "size-9"} [&_svg]:size-5`}
+            >
+              <CheckIcon />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">{t.trip.stopDone}</p>
+              <p className={`truncate font-semibold ${compact ? "text-lg" : "text-md"}`}>{achieved}</p>
+            </div>
+          </div>
+        ) : (
         <button
           type="button"
           title={t.trip.headerHint}
@@ -156,9 +161,10 @@ export function TripBar({ t, trip, labels, achieved, minimized = false, onPause,
           </p>
           {screen()}
         </button>
+        )}
 
-        {status === "arrived" && !compactShort && <p className="mt-1 text-xs text-muted">{t.trip.arrivedHint}</p>}
-        {recalculating && !compactShort && (
+        {!achieved && status === "arrived" && !compactShort && <p className="mt-1 text-xs text-muted">{t.trip.arrivedHint}</p>}
+        {!achieved && recalculating && !compactShort && (
           <div
             role="status"
             aria-live="polite"

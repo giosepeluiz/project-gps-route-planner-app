@@ -49,6 +49,8 @@ const HEADING_MIN_MOVE_M: f64 = 12.0;
 const MOVING_MS: f64 = 1.5;
 /// Quanto a direção nova pesa sobre a anterior (suaviza os giros do GPS).
 const HEADING_BLEND: f64 = 0.5;
+/// Fora da via, mudanças de direção menores que isto (graus) são ruído do GPS/bússola e são ignoradas.
+const HEADING_DEADBAND_DEG: f64 = 10.0;
 /// Tempo previsto passa a valer o ritmo real do carro depois de andar isto (m) com o carro em movimento.
 const PACE_MIN_M: f64 = 400.0;
 const PACE_MIN_S: f64 = 40.0;
@@ -537,8 +539,6 @@ impl TripSession {
         };
         let snapped = raw.distance_m <= snap_radius(fix.accuracy)
             && !(diverging && raw.distance_m > DIVERGE_UNSNAP_M);
-        let bearing_aligned =
-            !diverging && moving_heading.is_none_or(|h| angle_delta(held.bearing, h).abs() <= DIVERGE_ANGLE_DEG);
         Some(Located {
             progress_m: (!off && !(diverging && raw.distance_m > DIVERGE_UNSNAP_M))
                 .then(|| held.along_m.max(progress_m)),
@@ -546,7 +546,9 @@ impl TripSession {
             off,
             fraction: remaining_fraction(&held),
             remaining_line: remaining_line(&leg.line, &held),
-            bearing: (snapped && !off && !raw.against && bearing_aligned).then_some(held.bearing),
+            // Colado na rota, a seta segue a direção da via mesmo que o GPS/bússola discorde por ruído
+            // (curvas, rotatórias, parado em semáforo): só deixa de valer ao sair da rota de verdade.
+            bearing: (snapped && !off && !raw.against).then_some(held.bearing),
         })
     }
 
@@ -689,6 +691,11 @@ impl TripSession {
 
         // Direção estável: a da via quando o carro está colado nela; senão, a do deslocamento.
         self.heading = match (self.heading, route_bearing.or(displacement_heading)) {
+            // Sem a via como guia, só acompanha o GPS/bússola se a mudança passar da tolerância:
+            // oscilações pequenas não giram a seta.
+            (Some(old), Some(new)) if route_bearing.is_none() && angle_delta(old, new).abs() < HEADING_DEADBAND_DEG => {
+                Some(old)
+            }
             (Some(old), Some(new)) => Some(lerp_angle(old, new, HEADING_BLEND)),
             (None, Some(new)) => Some(new),
             (old, None) => old,
@@ -1072,6 +1079,24 @@ mod tests {
         }
         for h in headings {
             assert!(h < 8.0 || h > 352.0, "direção girou: {h}");
+        }
+    }
+
+    #[test]
+    fn bussola_errada_colado_na_via_nao_tira_a_seta_da_rota() {
+        let mut s = long_session(false);
+        // O carro sobe a via (norte), mas a bússola do aparelho acusa leste: ruído, não a direção real.
+        let mut headings = Vec::new();
+        for i in 0..14 {
+            let mut f = Fix::new(0.001 + f64::from(i) * 0.0006, 0.00003, i64::from(i) * 3_000, 8.0);
+            f.heading = Some(90.0);
+            let u = s.update(f);
+            if i >= 3 {
+                headings.push(u.heading.unwrap());
+            }
+        }
+        for h in headings {
+            assert!(h < 10.0 || h > 350.0, "a seta saiu da rota: {h}");
         }
     }
 

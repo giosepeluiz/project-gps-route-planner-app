@@ -259,7 +259,7 @@ const ptBR = {
     leaveYes: "Sim, seguindo",
     leaveNo: "Ainda não",
     achieveLabel: "Parada concluída",
-    achieved: (name: string) => `Parada ${name} concluída`,
+    stopDone: "Parada concluída",
     testTrip: "Viagem de teste",
     testSpeed: "Velocidade do teste",
     testTag: "teste",

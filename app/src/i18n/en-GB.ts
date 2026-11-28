@@ -252,7 +252,7 @@ const enGB: Messages = {
     leaveYes: "Yes, on my way",
     leaveNo: "Not yet",
     achieveLabel: "Stop completed",
-    achieved: (name: string) => `Stop ${name} completed`,
+    stopDone: "Stop completed",
     testTrip: "Test trip",
     testSpeed: "Test speed",
     testTag: "test",

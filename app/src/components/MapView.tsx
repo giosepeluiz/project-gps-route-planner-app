@@ -272,6 +272,37 @@ function trimActiveLeg(
   };
 }
 
+/**
+ * Direção (graus, 0 = norte) da rota logo à frente do primeiro ponto de `coords`: olha ~14 m adiante
+ * e não o primeiro segmento, para a seta não "tremer" em vértices muito próximos. Null se não houver rota.
+ */
+function aheadBearing(coords: [number, number][], lookM = 14): number | null {
+  if (coords.length < 2) return null;
+  const start = coords[0];
+  const cosLat = Math.cos((start[1] * Math.PI) / 180);
+  let walked = 0;
+  let prev = start;
+  let target: [number, number] | null = null;
+  for (let i = 1; i < coords.length; i++) {
+    const p = coords[i];
+    const dx = (p[0] - prev[0]) * 111_195 * cosLat;
+    const dy = (p[1] - prev[1]) * 111_195;
+    const len = Math.hypot(dx, dy);
+    if (len > 0.01 && walked + len >= lookM) {
+      const k = (lookM - walked) / len;
+      target = [prev[0] + (p[0] - prev[0]) * k, prev[1] + (p[1] - prev[1]) * k];
+      break;
+    }
+    walked += len;
+    prev = p;
+  }
+  const end = target ?? coords[coords.length - 1];
+  const dx = (end[0] - start[0]) * 111_195 * cosLat;
+  const dy = (end[1] - start[1]) * 111_195;
+  if (Math.hypot(dx, dy) < 0.5) return null;
+  return ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360;
+}
+
 /** Zoom da viagem: bem perto no celular (a seta fica grande e a rua legível de longe), mais aberto no computador. */
 const NAV_ZOOM_COMPACT = 18.6;
 const NAV_ZOOM_DESKTOP = 16.5;
@@ -858,6 +889,14 @@ export function MapView({
           if (cut.snapped) {
             lng = cut.snapped[0];
             lat = cut.snapped[1];
+            // Colado na rota, a seta aponta para onde a rota segue (não para a direção ruidosa do GPS ou
+            // da bússola). O giro é suave e nunca passa de um meio-giro de uma vez só.
+            const along = aheadBearing(cut.trimmed);
+            if (along !== null) {
+              const base = mePos.current?.angle ?? angle;
+              const delta = ((((along - base) % 360) + 540) % 360) - 180;
+              angle = base + delta * Math.min(1, frameDt / 140);
+            }
           }
           if (frameNow - anim.lastLineAt >= 32 || elapsed >= anim.intervalMs) {
             anim.lastLineAt = frameNow;
@@ -1081,7 +1120,7 @@ export function MapView({
               onClick={handleRecenter}
               aria-label={recenterLabel}
               title={recenterLabel}
-              className="glass pointer-events-auto flex h-10 items-center gap-1.5 rounded-[var(--radius)] border border-line px-3 text-xs font-semibold text-accent shadow-panel hover:bg-hover"
+              className="glass pointer-events-auto grid size-10 place-items-center rounded-[var(--radius)] border border-line text-accent shadow-panel hover:bg-hover"
             >
               <svg
                 aria-hidden="true"
@@ -1097,7 +1136,6 @@ export function MapView({
                 <circle cx="10" cy="10" r="6.2" />
                 <path d="M10 1.8v2.2M10 16v2.2M1.8 10H4M16 10h2.2" />
               </svg>
-              <span>{recenterLabel}</span>
             </button>
           )}
         </div>

@@ -120,10 +120,9 @@ export function MapButtons({
               aria-label={labels.recenter}
               title={labels.recenter}
               onClick={onRecenter}
-              className={`${group} flex h-12 items-center gap-1.5 px-3.5 text-sm font-semibold text-accent hover:bg-hover active:bg-hover`}
+              className={`${group} grid size-12 place-items-center text-accent hover:bg-hover active:bg-hover`}
             >
               <RecenterIcon />
-              <span>{labels.recenter}</span>
             </button>
           )}
         </div>

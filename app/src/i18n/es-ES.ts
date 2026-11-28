@@ -252,7 +252,7 @@ const esES: Messages = {
     leaveYes: "Sí, voy de camino",
     leaveNo: "Todavía no",
     achieveLabel: "Parada completada",
-    achieved: (name: string) => `Parada ${name} completada`,
+    stopDone: "Parada completada",
     testTrip: "Viaje de prueba",
     testSpeed: "Velocidad de la prueba",
     testTag: "prueba",

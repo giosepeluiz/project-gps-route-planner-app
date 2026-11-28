@@ -533,7 +533,7 @@ export function App() {
       if (last) return;
       setRoute((r) => (r.done.includes(id) ? r : { ...r, done: [...r.done, id] }));
       const label = routeRef.current.stops.find((s) => s.id === id)?.label ?? "";
-      setAchieved(t.trip.achieved(label));
+      setAchieved(label || t.trip.stopDone);
       clearTimeout(achievedTimer.current);
       achievedTimer.current = setTimeout(() => setAchieved(null), 4500);
     },
