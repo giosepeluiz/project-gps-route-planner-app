@@ -37,8 +37,8 @@ jobs:
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           # Notas: a seção "### X.Y.Z" do histórico do README, até a próxima seção.
-          awk -v v="$VERSION" '
-            $0 ~ "^### " v " " { on=1; next }
+          awk -v v="$VERSION" -v m="${VERSION%.*}" '
+            $0 ~ "^### " v " " || $0 ~ "^### " m " " { on=1; next }
             on && /^### / { exit }
             on { print }
           ' README.md > notas.md
