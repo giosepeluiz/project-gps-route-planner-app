@@ -22,6 +22,12 @@
 //! - Pausa para descanso: `b<minutos>` no lugar de uma parada (`b20`).
 //! - Hora: `d` (saída) ou `a` (chegada) + `AAAAMMDDhhmm`, hora local
 //!   (`d202611190830`). No caminho é o último segmento; nos parâmetros, `t=`.
+//!
+//! Extensão dos apps (o site ignora): o apelido que a pessoa deu a uma parada vai em
+//! parâmetros `n<k>=<apelido>` (texto percent-encoded), onde `k` é a posição do item no
+//! link, a mesma de `p<k>` (começa em 1 e conta as pausas): `/r/…?n2=Padaria%20do%20Z%C3%A9`.
+//! É só texto limpo (sem controles nem `<` e `>`, até 120 caracteres) e a tela o mostra
+//! sempre como texto, nunca como HTML.
 
 use std::sync::LazyLock;
 
@@ -113,6 +119,7 @@ static BREAK: LazyLock<Regex> = LazyLock::new(|| re(r"^b([0-9]{1,3})$"));
 static TIME: LazyLock<Regex> =
     LazyLock::new(|| re(r"^([da])([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})$"));
 static NUMBERED: LazyLock<Regex> = LazyLock::new(|| re(r"^[ps]([0-9]{1,2})$"));
+static NICKNAME_KEY: LazyLock<Regex> = LazyLock::new(|| re(r"^n([0-9]{1,2})$"));
 
 fn is_false(b: &bool) -> bool {
     !*b
@@ -130,6 +137,22 @@ pub struct SharedPoint {
     /// A hora "chegar até" do link vale na chegada a esta parada.
     #[serde(default, skip_serializing_if = "is_false")]
     pub arrive_here: bool,
+    /// Apelido dado pela pessoa à parada (só texto limpo; vai em `n<k>=` no link).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nickname: Option<String>,
+}
+
+/// Tamanho máximo de um apelido (o mesmo limite do campo de renomear).
+pub const MAX_NICKNAME_CHARS: usize = 120;
+
+/// Apelido limpo: sem controles nem `<` e `>`, espaços normalizados e no máximo 120 caracteres.
+/// Vazio depois de limpar vira `None`.
+pub fn clean_nickname(raw: &str) -> Option<String> {
+    let kept: String = raw.chars().filter(|c| !c.is_control() && *c != '<' && *c != '>').collect();
+    let text: String = kept.split_whitespace().collect::<Vec<_>>().join(" ");
+    let text: String = text.chars().take(MAX_NICKNAME_CHARS).collect();
+    let text = text.trim().to_owned();
+    (!text.is_empty()).then_some(text)
 }
 
 impl SharedPoint {
@@ -140,6 +163,7 @@ impl SharedPoint {
             dwell_minutes,
             locked: false,
             arrive_here: false,
+            nickname: None,
         }
     }
 
@@ -241,6 +265,7 @@ fn parse_point(token: &str) -> Option<SharedPoint> {
         dwell_minutes: dwell,
         locked: m.get(4).is_some(),
         arrive_here: m.get(5).is_some(),
+        nickname: None,
     })
 }
 
@@ -267,6 +292,7 @@ fn build(
     end: Option<&str>,
     mut items: Vec<String>,
     mut time: Option<String>,
+    nicknames: &[(usize, String)],
 ) -> Option<SharedRoute> {
     // No formato de caminho, a hora vem como último segmento.
     if time.is_none() && items.last().is_some_and(|last| TIME.is_match(last)) {
@@ -278,9 +304,15 @@ fn build(
     let start = parse_point(start)?.unlocked();
     let end = parse_end(end)?;
     let time = parse_time(time.as_deref()).ok()?;
-    let items = items.iter().map(|t| parse_item(t)).collect::<Option<Vec<_>>>()?;
+    let mut items = items.iter().map(|t| parse_item(t)).collect::<Option<Vec<_>>>()?;
     if items.iter().filter(|i| matches!(i, SharedItem::Stop(_))).count() > MAX_STOPS {
         return None;
+    }
+    // Apelidos: `n<k>` vale para o k-ésimo item, se for uma parada (nas pausas é ignorado).
+    for (k, raw) in nicknames {
+        if let Some(SharedItem::Stop(point)) = items.get_mut(k.saturating_sub(1)) {
+            point.nickname = clean_nickname(raw);
+        }
     }
     Some(SharedRoute {
         start,
@@ -304,6 +336,14 @@ pub fn parse_shared_route(pathname: &str, search: &str) -> Option<SharedRoute> {
             .map(|(_, v)| v.trim().to_owned())
     };
     let time_param = get("t");
+    // Apelidos das paradas (`n1=…`, `n2=…`): extensão dos apps, ignorada pelo site.
+    let nicknames: Vec<(usize, String)> = params
+        .iter()
+        .filter_map(|(k, v)| {
+            let n: usize = NICKNAME_KEY.captures(k)?[1].parse().ok()?;
+            ((1..=MAX_ITEMS).contains(&n)).then(|| (n, v.clone()))
+        })
+        .collect();
 
     if segments.first() == Some(&"r") && segments.len() >= 3 {
         let decoded = segments[1..]
@@ -315,7 +355,7 @@ pub fn parse_shared_route(pathname: &str, search: &str) -> Option<SharedRoute> {
                     .map(|d| d.trim().to_owned())
             })
             .collect::<Option<Vec<_>>>()?;
-        return build(&decoded[0], Some(&decoded[1]), decoded[2..].to_vec(), time_param);
+        return build(&decoded[0], Some(&decoded[1]), decoded[2..].to_vec(), time_param, &nicknames);
     }
 
     let start = params
@@ -330,7 +370,7 @@ pub fn parse_shared_route(pathname: &str, search: &str) -> Option<SharedRoute> {
         .collect();
     numbered.sort_by_key(|(n, _)| *n);
     let items = numbered.into_iter().map(|(_, v)| v).collect();
-    build(start.trim(), get("e").as_deref(), items, time_param)
+    build(start.trim(), get("e").as_deref(), items, time_param, &nicknames)
 }
 
 /// Número com até 5 casas, sem zeros no fim (como `Number(n.toFixed(5))` no JS).
@@ -379,14 +419,38 @@ fn time_token(time: &SharedTime) -> String {
     format!("{kind}{digits}")
 }
 
-/// Link no formato de caminho: `/r/início/fim/parada1/…[/hora]`
+/// Apelidos das paradas como pares `n<k>=<texto codificado>` (k = posição do item, desde 1).
+fn nickname_pairs(route: &SharedRoute) -> Vec<String> {
+    route
+        .items
+        .iter()
+        .enumerate()
+        .filter_map(|(i, item)| match item {
+            SharedItem::Stop(p) => {
+                let nick = clean_nickname(p.nickname.as_deref()?)?;
+                let enc: String = url::form_urlencoded::byte_serialize(nick.as_bytes()).collect();
+                Some(format!("n{}={}", i + 1, enc))
+            }
+            SharedItem::Break { .. } => None,
+        })
+        .collect()
+}
+
+/// Link no formato de caminho: `/r/início/fim/parada1/…[/hora]`, com `?n<k>=apelido` no fim
+/// quando alguma parada tem apelido (o site ignora esses parâmetros).
 pub fn shared_path(route: &SharedRoute) -> String {
     let mut parts = vec![point_token(&route.start.unlocked()), end_token(&route.end)];
     parts.extend(route.items.iter().map(item_token));
     if let Some(t) = &route.time {
         parts.push(time_token(t));
     }
-    format!("/r/{}", parts.join("/"))
+    let nicks = nickname_pairs(route);
+    let tail = if nicks.is_empty() {
+        String::new()
+    } else {
+        format!("?{}", nicks.join("&"))
+    };
+    format!("/r/{}{}", parts.join("/"), tail)
 }
 
 /// Link no formato de parâmetros: `/?s=…&e=…&p1=…[&t=…]`
@@ -404,6 +468,7 @@ pub fn shared_query(route: &SharedRoute) -> String {
     if let Some(t) = &route.time {
         parts.push(format!("t={}", time_token(t)));
     }
+    parts.extend(nickname_pairs(route));
     format!("/?{}", parts.join("&"))
 }
 
@@ -519,6 +584,57 @@ mod tests {
         let q = shared_query(&route);
         assert!(q.contains("t=a202611190830"));
         assert_eq!(parse_shared_route("/", &q[1..]), Some(route));
+    }
+
+    fn with_nick(lat: f64, lng: f64, nick: &str) -> SharedItem {
+        SharedItem::Stop(SharedPoint {
+            nickname: Some(nick.into()),
+            ..SharedPoint::new(lat, lng, 10)
+        })
+    }
+
+    #[test]
+    fn apelido_da_parada_vai_no_link_e_volta() {
+        let route = SharedRoute {
+            start: SharedPoint::new(38.7, -9.1, 0),
+            end: SharedEnd::Start,
+            items: vec![
+                stop(38.71, -9.12, 0),
+                SharedItem::Break { minutes: 20 },
+                with_nick(38.72, -9.13, "Padaria do Zé & Cia"),
+            ],
+            time: None,
+        };
+        let path = shared_path(&route);
+        // O trecho de coordenadas continua igual ao do site; o apelido vai à parte (item 3).
+        assert!(path.starts_with("/r/38.7,-9.1/s/38.71,-9.12/b20/38.72,-9.13@10"), "{path}");
+        assert!(path.contains("?n3=Padaria+do+Z%C3%A9+%26+Cia"), "{path}");
+        let (p, q) = path.split_once('?').unwrap();
+        assert_eq!(parse_shared_route(p, q), Some(route.clone()));
+        // Também em link completo, e no formato de parâmetros.
+        let full = format!("https://rotas.arqueirover.de{path}");
+        assert_eq!(parse_shared_url(&full), Some(route.clone()));
+        let query = shared_query(&route);
+        assert!(query.contains("&n3="), "{query}");
+        assert_eq!(parse_shared_route("/", &query[1..]), Some(route.clone()));
+        // Sem apelido, o link é exatamente o de antes.
+        let plain = SharedRoute {
+            items: vec![stop(38.71, -9.12, 0)],
+            ..route
+        };
+        assert!(!shared_path(&plain).contains('?'));
+    }
+
+    #[test]
+    fn apelido_e_limpo_e_nao_vale_em_pausa_nem_fora_dos_itens() {
+        assert_eq!(clean_nickname("  Casa   da <b>Ana</b>\n"), Some("Casa da bAna/b".into()));
+        assert_eq!(clean_nickname("<>\t "), None);
+        assert_eq!(clean_nickname(&"x".repeat(500)).unwrap().chars().count(), MAX_NICKNAME_CHARS);
+        // n2 cai numa pausa e n9 não existe: nenhum dos dois muda a rota.
+        let r = parse_shared_route("/r/38.7,-9.1/-/38.71,-9.12/b20", "?n2=Pausa&n9=Nada&n1=Primeira").unwrap();
+        assert_eq!(r.items[1], SharedItem::Break { minutes: 20 });
+        let SharedItem::Stop(p) = &r.items[0] else { panic!() };
+        assert_eq!(p.nickname.as_deref(), Some("Primeira"));
     }
 
     #[test]

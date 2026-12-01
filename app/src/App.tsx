@@ -1643,7 +1643,9 @@ export function App() {
         }
         onRemoveBreak={(id) => setRoute((r) => ({ ...r, breaks: r.breaks.filter((b) => b.id !== id) }))}
         onAddBreak={() => setBreakDialog(true)}
-        onRename={(id, label) => setRoute((r) => ({ ...r, stops: r.stops.map((s) => (s.id === id ? { ...s, label } : s)) }))}
+        onRename={(id, label) =>
+          setRoute((r) => ({ ...r, stops: r.stops.map((s) => (s.id === id ? { ...s, label, nickname: label } : s)) }))
+        }
         tripActive={tripActive}
         onToggleLock={(id) => setRoute((r) => toggleLock(r, id))}
         onToggleDone={(id) =>

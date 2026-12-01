@@ -6,6 +6,8 @@ export interface Place extends LatLng {
   label: string;
   /** Tempo de permanência, em minutos (0 = só passa). */
   dwellMinutes: number;
+  /** Apelido dado pela pessoa (duplo clique no nome): vai junto no link e é lido ao abrir. */
+  nickname?: string;
 }
 
 export type TimeMode = "depart" | "arrive";
@@ -194,6 +196,7 @@ export function toSharedRoute(r: RouteState): SharedRoute | null {
       row.kind === "break"
         ? { kind: "break" as const, minutes: row.brk.minutes }
         : { kind: "stop" as const, ...point(row.stop),
+            ...(row.stop.nickname ? { nickname: row.stop.nickname } : {}),
             ...(r.locks[row.stop.id] !== undefined ? { locked: true } : {}),
             ...(r.timeMode === "arrive" && r.dateTime && r.arriveAtStop === row.stop.id ? { arriveHere: true } : {}),
           },
@@ -249,7 +252,11 @@ export function routeFromShared(shared: SharedRoute, labels: readonly string[]):
     if (item.kind === "break") {
       breaks.push({ id: newId(), minutes: item.minutes, after: stops.length });
     } else {
-      const stop = makePlace(item, label(), item.dwellMinutes ?? 0);
+      const found = label();
+      const nickname = item.nickname?.trim();
+      // O apelido do link vale como o nome mostrado (e segue valendo ao exportar de novo).
+      const stop = makePlace(item, nickname || found, item.dwellMinutes ?? 0);
+      if (nickname) stop.nickname = nickname;
       if (item.locked) locks[stop.id] = stops.length;
       if (item.arriveHere) arriveAtStop = stop.id;
       stops.push(stop);

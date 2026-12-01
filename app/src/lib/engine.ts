@@ -161,6 +161,8 @@ export interface SharedPoint {
   dwellMinutes: number;
   locked?: boolean;
   arriveHere?: boolean;
+  /** Apelido da parada, se a pessoa deu um (vai em `n<k>=` no link). */
+  nickname?: string;
 }
 
 export type SharedItem = ({ kind: "stop" } & SharedPoint) | { kind: "break"; minutes: number };
