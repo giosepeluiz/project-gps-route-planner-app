@@ -68,6 +68,16 @@ export const DEFAULT_TRIP_SCREEN: TripScreenSettings = {
   highBrightness: true,
 };
 
+/** Local favorito (saída ou chegada padrão). */
+export interface SavedPlace {
+  lat: number;
+  lng: number;
+  label: string;
+}
+
+/** Opções da janela de chegada avisada ao cliente (minutos para mais e para menos; 0 = não mostrar). */
+export const ARRIVAL_WINDOW_OPTIONS = [0, 5, 10, 15, 20, 30];
+
 export interface Settings {
   theme: ThemeChoice;
   /** Idioma da interface; "system" segue o aparelho. */
@@ -81,6 +91,11 @@ export interface Settings {
   updates: UpdateSettings;
   /** A pessoa leu e aceitou como as rotas salvas são guardadas (só neste computador). */
   libraryConsent: boolean;
+  /** Minutos para mais e para menos na previsão avisada ao cliente (0 = não mostrar). */
+  arrivalWindowMinutes: number;
+  /** Saída e chegada preenchidas sozinhas numa rota nova (continuam editáveis). */
+  defaultStart: SavedPlace | null;
+  defaultEnd: SavedPlace | null;
 }
 
 export const SETTINGS_KEY = "rotas:config";
@@ -102,6 +117,9 @@ export const DEFAULT_SETTINGS: Settings = {
   tripScreen: DEFAULT_TRIP_SCREEN,
   updates: { auto: true },
   libraryConsent: false,
+  arrivalWindowMinutes: 10,
+  defaultStart: null,
+  defaultEnd: null,
 };
 
 /** Tamanho base da fonte (px). Tudo usa rem, então a interface escala junto. */
@@ -169,6 +187,14 @@ function normalizeNotify(value: unknown): NotifySettings {
   };
 }
 
+function normalizePlace(value: unknown): SavedPlace | null {
+  const p = value as Partial<SavedPlace> | null;
+  if (!p || typeof p !== "object" || typeof p.label !== "string") return null;
+  const { lat, lng } = p;
+  if (typeof lat !== "number" || typeof lng !== "number" || !(Math.abs(lat) <= 90) || !(Math.abs(lng) <= 180)) return null;
+  return { lat, lng, label: p.label.slice(0, 200) };
+}
+
 /** Aceita qualquer coisa vinda do armazenamento e devolve preferências válidas. */
 export function normalizeSettings(value: unknown): Settings {
   const raw = (value && typeof value === "object" ? value : {}) as Partial<Record<keyof Settings, unknown>>;
@@ -187,6 +213,11 @@ export function normalizeSettings(value: unknown): Settings {
     // Só desliga com um "não" explícito.
     updates: { auto: (raw.updates as Partial<UpdateSettings> | undefined)?.auto !== false },
     libraryConsent: raw.libraryConsent === true,
+    arrivalWindowMinutes: ARRIVAL_WINDOW_OPTIONS.includes(raw.arrivalWindowMinutes as number)
+      ? (raw.arrivalWindowMinutes as number)
+      : DEFAULT_SETTINGS.arrivalWindowMinutes,
+    defaultStart: normalizePlace(raw.defaultStart),
+    defaultEnd: normalizePlace(raw.defaultEnd),
   };
 }
 

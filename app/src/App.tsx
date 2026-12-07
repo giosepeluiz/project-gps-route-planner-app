@@ -10,7 +10,7 @@ import { TitleBar, type ToolbarAction } from "./components/TitleBar";
 import { GearIcon, HelpIcon, LinkIcon, PlayIcon, PlusIcon } from "./components/icons";
 import { MESSAGES } from "./i18n";
 import { resolveLocale } from "./i18n/locale";
-import { loadSettings, saveSettings, type Settings } from "./lib/settings";
+import { loadSettings, normalizeSettings, saveSettings, SETTINGS_KEY, type Settings } from "./lib/settings";
 import { setFontSize } from "./lib/ui-scale";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { AboutDialog } from "./components/AboutDialog";
@@ -78,6 +78,8 @@ import {
   sharedRoutePath,
   parseSharedRoute,
   parseSharedUrl,
+  libraryGetValue,
+  librarySetValue,
   takePendingUrls,
   type LatLng,
   type ManagerWindowState,
@@ -104,6 +106,8 @@ import {
   EMPTY_ROUTE,
   forgetStoredRoute,
   loadRoute,
+  withDefaultPlaces,
+  onlyDefaultPlaces,
   makePlace,
   removeStop,
   requestKey,
@@ -136,7 +140,8 @@ export function App() {
   // Abriu com uma rota guardada: pergunta se continua ou começa do zero.
   const [resumeAsk, setResumeAsk] = useState(() => {
     const saved = loadRoute();
-    return saved.start !== null || saved.stops.length > 0;
+    const preferences = loadSettings();
+    return !onlyDefaultPlaces(saved, preferences.defaultStart, preferences.defaultEnd) && (saved.start !== null || saved.stops.length > 0);
   });
   const [tripStarting, setTripStarting] = useState(false);
   const [reporting, setReporting] = useState(false);
@@ -239,10 +244,35 @@ export function App() {
     return () => dark.removeEventListener("change", apply);
   }, [locale, platform, settings.theme, t]);
 
+  // As preferências ficam no localStorage e também no banco local (computador e celular): se o
+  // armazenamento da tela for limpo, voltam do banco. Só grava no banco depois de consultá-lo.
+  const [settingsLoaded, setSettingsLoaded] = useState(() => !isTauri());
+  const hadStoredSettings = useRef(localStorage.getItem(SETTINGS_KEY) !== null);
+  useEffect(() => {
+    if (!isTauri()) return;
+    void libraryGetValue("app_settings")
+      .then((text) => {
+        if (text && !hadStoredSettings.current) setSettings(normalizeSettings(JSON.parse(text)));
+      })
+      .catch(() => null)
+      .finally(() => setSettingsLoaded(true));
+  }, []);
+
   useEffect(() => {
     saveSettings(settings);
     setFontSize(settings.fontSize);
-  }, [settings]);
+    if (settingsLoaded && isTauri()) void librarySetValue("app_settings", JSON.stringify(settings)).catch(() => null);
+  }, [settings, settingsLoaded]);
+
+  // Saída e chegada padrão: entram sozinhas numa rota ainda sem paradas (e continuam editáveis).
+  const { defaultStart, defaultEnd } = settings;
+  useEffect(() => {
+    setRoute((r) => (r.stops.length > 0 ? r : withDefaultPlaces(r, defaultStart, defaultEnd)));
+  }, [defaultStart, defaultEnd]);
+  const freshRoute = useCallback(
+    (): RouteState => withDefaultPlaces({ ...EMPTY_ROUTE }, defaultStart, defaultEnd),
+    [defaultStart, defaultEnd],
+  );
 
   useEffect(() => {
     serviceStatus()
@@ -879,7 +909,12 @@ export function App() {
   }, [refreshRecent, phoneUi]);
 
   /** Há o que salvar: rota nova ainda não salva, ou uma salva que foi alterada. */
-  const isDirty = !phoneUi && isTauri() && hasContent(route) && (savedId === null || routeSignature(route) !== savedSig);
+  const isDirty =
+    !phoneUi &&
+    isTauri() &&
+    hasContent(route) &&
+    !onlyDefaultPlaces(route, settings.defaultStart, settings.defaultEnd) &&
+    (savedId === null || routeSignature(route) !== savedSig);
   const dirtyRef = useRef(false);
   dirtyRef.current = isDirty;
   const guardUnsaved = (next: () => void) => {
@@ -1695,6 +1730,7 @@ export function App() {
         tripStarting={tripStarting}
         onSave={requestSave}
         saved={savedId !== null && !isDirty}
+        windowMinutes={settings.arrivalWindowMinutes}
         onAvoidTolls={(on) => setRoute((r) => ({ ...r, avoidTolls: on }))}
       />
     ),
@@ -1981,7 +2017,7 @@ export function App() {
             onStartNew={() => {
               setNewRouteAsk(false);
               guardUnsaved(() => {
-                setRoute({ ...EMPTY_ROUTE });
+                setRoute(freshRoute());
                 setPlan(null);
                 setAi(null);
                 setInfo(null);
@@ -2012,7 +2048,7 @@ export function App() {
             summary={route.stops.length > 0 ? t.common.stops(route.stops.length) : (route.start?.label ?? "")}
             onContinue={() => setResumeAsk(false)}
             onFresh={() => {
-              setRoute({ ...EMPTY_ROUTE });
+              setRoute(freshRoute());
               setInfo(null);
               setSavedId(null);
               setSavedSig(null);

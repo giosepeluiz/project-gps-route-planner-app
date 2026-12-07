@@ -8,6 +8,8 @@ export interface Place extends LatLng {
   dwellMinutes: number;
   /** Apelido dado pela pessoa (duplo clique no nome): vai junto no link e é lido ao abrir. */
   nickname?: string;
+  /** Nome com que o local entrou (busca ou link). Diferente de `label` = renomeado. Ausente = rota antiga. */
+  auto?: string;
 }
 
 export type TimeMode = "depart" | "arrive";
@@ -56,7 +58,7 @@ export const EMPTY_ROUTE: RouteState = {
 export const newId = () => crypto.randomUUID();
 
 export function makePlace(point: LatLng, label: string, dwellMinutes = 0): Place {
-  return { id: newId(), label, lat: point.lat, lng: point.lng, dwellMinutes };
+  return { auto: label, id: newId(), label, lat: point.lat, lng: point.lng, dwellMinutes };
 }
 
 /** Distância em linha reta, em metros. */
@@ -184,6 +186,13 @@ export function rowsOf(stops: readonly Place[], breaks: readonly RestBreak[]): R
   return rows;
 }
 
+/**
+ * Nome que vai no link: o apelido dado, ou o nome renomeado. Em rotas montadas antes da 0.4.3
+ * não há como saber se o nome foi renomeado, então o nome mostrado vai junto.
+ */
+const sharedNickname = (p: Place): string | undefined =>
+  p.nickname || (p.auto === undefined || p.auto !== p.label ? p.label.trim() || undefined : undefined);
+
 /** Rota no formato do link compartilhável. */
 export function toSharedRoute(r: RouteState): SharedRoute | null {
   if (!r.start) return null;
@@ -196,13 +205,30 @@ export function toSharedRoute(r: RouteState): SharedRoute | null {
       row.kind === "break"
         ? { kind: "break" as const, minutes: row.brk.minutes }
         : { kind: "stop" as const, ...point(row.stop),
-            ...(row.stop.nickname ? { nickname: row.stop.nickname } : {}),
+            ...(sharedNickname(row.stop) ? { nickname: sharedNickname(row.stop) } : {}),
             ...(r.locks[row.stop.id] !== undefined ? { locked: true } : {}),
             ...(r.timeMode === "arrive" && r.dateTime && r.arriveAtStop === row.stop.id ? { arriveHere: true } : {}),
           },
     ),
     time,
   };
+}
+
+type FavoritePlace = { lat: number; lng: number; label: string } | null;
+
+/** Preenche saída e chegada padrão onde estão vazias. Com chegada padrão, o fim deixa de ser o início. */
+export function withDefaultPlaces(r: RouteState, start: FavoritePlace, end: FavoritePlace): RouteState {
+  let next = r;
+  if (start && !next.start) next = { ...next, start: makePlace(start, start.label) };
+  if (end && !next.end) next = { ...next, end: makePlace(end, end.label), endSame: false };
+  return next;
+}
+
+/** A rota só tem os locais padrão (nada que a pessoa tenha montado): não há o que salvar nem retomar. */
+export function onlyDefaultPlaces(r: RouteState, start: FavoritePlace, end: FavoritePlace): boolean {
+  if (r.stops.length > 0 || r.breaks.length > 0 || (!start && !end)) return false;
+  const same = (p: Place | null, f: FavoritePlace) => (f ? p !== null && p.lat === f.lat && p.lng === f.lng : p === null);
+  return same(r.start, start) && (end ? same(r.end, end) : r.end === null);
 }
 
 const STORAGE_KEY = "rotas:route";
@@ -288,7 +314,7 @@ function isAllowedShareHost(host: string): boolean {
 /** Caminho e consulta de um endereço do app (`rotas.arqueirover.de`, `rotas://` ou `routes://`). */
 export function sharedPathOf(url: string): { pathname: string; search: string } | null {
   const trimmed = url.trim();
-  if (!trimmed || trimmed.length > 4096) return null;
+  if (!trimmed || trimmed.length > 8192) return null;
   const lower = trimmed.toLowerCase();
   const candidate =
     lower === SHARE_HOST ||
@@ -330,7 +356,7 @@ export function isSharedRouteUrl(text: string): boolean {
 /** Confere estritamente se o endereço pertence ao domínio `rotas.arqueirover.de` e traz uma rota válida. */
 export function isRotasDomainRouteUrl(text: string): boolean {
   const trimmed = text.trim();
-  if (!trimmed || trimmed.length > 4096) return false;
+  if (!trimmed || trimmed.length > 8192) return false;
   const lower = trimmed.toLowerCase();
   const candidate =
     lower.startsWith(`${SHARE_HOST}/`) ||

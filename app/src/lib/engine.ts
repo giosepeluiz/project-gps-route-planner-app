@@ -518,6 +518,12 @@ export const libraryResetDir = () => call<LibraryInfo>("library_reset_dir");
 export const libraryOpenDir = () => call<void>("library_open_dir");
 export const libraryGetWindow = () => call<ManagerWindowState>("library_get_window");
 export const librarySaveWindow = (window: ManagerWindowState) => call<void>("library_save_window", { window });
+/** Preferências guardadas no banco local (computador e celular). */
+export const libraryGetValue = (key: "app_settings") => call<string | null>("library_get_value", { key });
+export const librarySetValue = (key: "app_settings", value: string) => call<void>("library_set_value", { key, value });
+/** Janela "entre X e Y" de cada chegada, em múltiplos de 5 minutos. */
+export const arrivalWindows = (arrivalsMs: number[], minutes: number) =>
+  call<[number, number][]>("arrival_windows", { arrivalsMs, minutes });
 /** Janela do sistema para escolher uma pasta (null = cancelou). */
 export const pickDataFolder = () => call<string | null>("pick_data_folder");
 

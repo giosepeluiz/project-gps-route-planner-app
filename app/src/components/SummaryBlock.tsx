@@ -1,5 +1,6 @@
+import { useEffect, useState } from "react";
 import type { Messages } from "../i18n";
-import type { PlanResponse } from "../lib/engine";
+import { arrivalWindows, type PlanResponse } from "../lib/engine";
 import { formatDuration, formatKm, formatTime } from "../lib/format";
 import { useCompact } from "../lib/use-compact";
 import { arrivals, type RouteState } from "../lib/route";
@@ -29,6 +30,8 @@ interface Props {
   saved: boolean;
   /** Liga ou desliga "evitar pedágios" (recalcula pelo servidor). */
   onAvoidTolls: (on: boolean) => void;
+  /** Minutos para mais e para menos na previsão avisada ao cliente (0 = não mostrar). */
+  windowMinutes: number;
 }
 
 /** Interruptor pequeno, no mesmo desenho dos outros do app. */
@@ -74,8 +77,25 @@ export function SummaryBlock({
   onSave,
   saved,
   onAvoidTolls,
+  windowMinutes,
 }: Props) {
   const compact = useCompact();
+  const [windows, setWindows] = useState<[number, number][]>([]);
+  const arrivalsKey =
+    plan && plan.legSeconds.length >= route.stops.length ? arrivals(plan, route.stops, route.breaks).join(",") : "";
+  useEffect(() => {
+    if (!arrivalsKey || windowMinutes <= 0) {
+      setWindows([]);
+      return;
+    }
+    let alive = true;
+    arrivalWindows(arrivalsKey.split(",").map((v) => Math.round(Number(v))), windowMinutes)
+      .then((w) => alive && setWindows(w))
+      .catch(() => alive && setWindows([]));
+    return () => {
+      alive = false;
+    };
+  }, [arrivalsKey, windowMinutes]);
   if (!plan) {
     return (
       <Block id="resumo" frame={frame} title={t.blocks.summary} summary={t.empty.handle}>
@@ -157,7 +177,8 @@ export function SummaryBlock({
       {stopTimes.length > 0 && (
         <ol aria-label={t.library.stopTimes} className="mt-3 flex flex-col gap-0.5 text-compact">
           {route.stops.map((stop, i) => (
-            <li key={stop.id} className="flex items-center gap-2 rounded-[var(--radius)] px-1 py-0.5">
+            <li key={stop.id} className="rounded-[var(--radius)] px-1 py-0.5">
+              <div className="flex items-center gap-2">
               <span className="tabular grid size-5 shrink-0 place-items-center rounded-full bg-accent text-2xs font-semibold text-white">{i + 1}</span>
               <span className="min-w-0 flex-1 truncate" title={stop.label}>
                 {stop.label}
@@ -174,6 +195,12 @@ export function SummaryBlock({
                 </span>
               )}
               <span className="tabular shrink-0 font-medium">{formatTime(new Date(stopTimes[i]))}</span>
+              </div>
+              {windows[i] && (
+                <p className="tabular pl-7 text-right text-2xs text-muted">
+                  {t.summary.windowBetween(formatTime(new Date(windows[i][0])), formatTime(new Date(windows[i][1])))}
+                </p>
+              )}
             </li>
           ))}
           {stopTimes.length < plan.legSeconds.length && (
@@ -185,6 +212,7 @@ export function SummaryBlock({
           )}
         </ol>
       )}
+      {windows.length > 0 && <p className="mt-1 px-1 text-2xs text-faint">{t.summary.windowCaption(windowMinutes)}</p>}
 
       <div className="mt-3 space-y-1 text-compact">
         {meters !== null && (

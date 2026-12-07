@@ -3831,7 +3831,7 @@ dependencies = [
 
 [[package]]
 name = "rotas-app"
-version = "0.4.0"
+version = "0.4.3"
 dependencies = [
  "base64 0.22.1",
  "rotas-core",
@@ -3850,7 +3850,7 @@ dependencies = [
 
 [[package]]
 name = "rotas-core"
-version = "0.4.0"
+version = "0.4.3"
 dependencies = [
  "async-trait",
  "base64 0.22.1",

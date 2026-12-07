@@ -137,3 +137,29 @@ mod tests {
         assert_eq!(utc_weekday(-86_400_000), 3); // quarta, 31/12/1969
     }
 }
+
+/// Janela de chegada para avisar o cliente: `at_ms` menos e mais `minutes`, cada ponta
+/// arredondada para o múltiplo de 5 minutos mais próximo. Os segundos são desprezados, como
+/// no horário mostrado na tela (11:43 com 10 min dá 11:35 a 11:55).
+pub fn arrival_window(at_ms: i64, minutes: u32) -> (i64, i64) {
+    const MINUTE: i64 = 60_000;
+    const STEP: i64 = 5 * MINUTE;
+    let at = at_ms.div_euclid(MINUTE) * MINUTE;
+    let margin = i64::from(minutes.min(180)) * MINUTE;
+    let round = |t: i64| (t + STEP / 2).div_euclid(STEP) * STEP;
+    (round(at - margin), round(at + margin))
+}
+
+#[cfg(test)]
+mod window_tests {
+    use super::arrival_window;
+
+    #[test]
+    fn janela_de_chegada_em_multiplos_de_cinco() {
+        let hm = |h: i64, m: i64| (h * 60 + m) * 60_000;
+        assert_eq!(arrival_window(hm(11, 43), 10), (hm(11, 35), hm(11, 55)));
+        assert_eq!(arrival_window(hm(12, 44) + 59_000, 10), (hm(12, 35), hm(12, 55)));
+        assert_eq!(arrival_window(hm(14, 0), 10), (hm(13, 50), hm(14, 10)));
+        assert_eq!(arrival_window(hm(9, 2), 0), (hm(9, 0), hm(9, 0)));
+    }
+}

@@ -16,7 +16,9 @@ import {
 import { formatBytes } from "../lib/library";
 import { FolderIcon } from "./icons";
 import { formatDuration } from "../lib/format";
-import { DEFAULT_SETTINGS, type FontSize, type Settings, type ThemeChoice } from "../lib/settings";
+import { ARRIVAL_WINDOW_OPTIONS, DEFAULT_SETTINGS, type FontSize, type SavedPlace, type Settings, type ThemeChoice } from "../lib/settings";
+import { resolvePlace, reversePlace } from "../lib/engine";
+import { PlaceField } from "./PlaceField";
 import { CloseIcon } from "./icons";
 import { currentPlatform } from "../lib/platform";
 import { useCompact } from "../lib/use-compact";
@@ -291,6 +293,68 @@ function NotificationsSection({ t, settings, onChange }: { t: Messages; settings
 }
 
 /** Configurações: idioma, tema, tamanho do texto e permanência padrão. Montada só quando abre. */
+/** Local favorito: busca por endereço, coordenadas ou link; dá para remover. */
+function DefaultPlaceRow({
+  t,
+  id,
+  title,
+  value,
+  onChange,
+}: {
+  t: Messages;
+  id: string;
+  title: string;
+  value: SavedPlace | null;
+  onChange: (p: SavedPlace | null) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const submit = async (text: string) => {
+    if (!text.trim()) return;
+    setBusy(true);
+    setMissing(false);
+    try {
+      const found = await resolvePlace(text);
+      if (!found) {
+        setMissing(true);
+        return;
+      }
+      const named = found.source === "coords" ? await reversePlace(found.lat, found.lng).catch(() => null) : null;
+      onChange({ lat: found.lat, lng: found.lng, label: named?.label ?? found.label ?? text.trim() });
+    } catch {
+      setMissing(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Row title={title} hint={t.settings.defaultPlaceHint} htmlFor={id}>
+      <PlaceField
+        id={id}
+        value={value?.label ?? ""}
+        placeholder={t.startEnd.placeholder}
+        onSubmit={(text) => void submit(text)}
+        onPick={(s) => onChange({ lat: s.lat, lng: s.lng, label: s.label })}
+        busy={busy}
+        busyText={t.field.searching}
+        suggestionsLabel={t.field.suggestions}
+        suggestionsEnabled
+        confirmLabel={t.mobile.confirmPlace}
+      />
+      {missing && <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">{t.stops.notFound}</p>}
+      {value && (
+        <button
+          type="button"
+          onClick={() => onChange(null)}
+          className="mt-1 self-start rounded-[var(--radius)] px-1 text-xs font-medium text-muted hover:text-ink"
+        >
+          {t.settings.removeDefault}
+        </button>
+      )}
+    </Row>
+  );
+}
+
 export function SettingsDialog({ t, settings, onChange, onClose, onRestartTutorial, version, onCheckUpdate }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const compactSettings = useCompact();
@@ -404,6 +468,30 @@ export function SettingsDialog({ t, settings, onChange, onClose, onRestartTutori
               ))}
             </select>
           </Row>
+          <Row title={t.settings.arrivalWindow} hint={t.settings.arrivalWindowHint}>
+            <select
+              aria-label={t.settings.arrivalWindow}
+              value={settings.arrivalWindowMinutes}
+              onChange={(e) => set("arrivalWindowMinutes", Number(e.target.value))}
+              className={`${fieldClass} tabular`}
+            >
+              {ARRIVAL_WINDOW_OPTIONS.map((m) => (
+                <option key={m} value={m}>
+                  {m === 0 ? t.settings.arrivalWindowOff : `±${m} min`}
+                </option>
+              ))}
+            </select>
+          </Row>
+          {(["defaultStart", "defaultEnd"] as const).map((key) => (
+            <DefaultPlaceRow
+              key={key}
+              t={t}
+              id={`padrao-${key}`}
+              title={t.settings[key]}
+              value={settings[key]}
+              onChange={(p) => set(key, p)}
+            />
+          ))}
           {isAndroid && (
             <Row title={t.settings.appLinksTitle} hint={t.settings.appLinksHint}>
               <div className="flex flex-wrap items-center gap-2.5">

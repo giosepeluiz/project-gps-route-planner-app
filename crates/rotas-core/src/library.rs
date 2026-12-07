@@ -718,6 +718,40 @@ impl Library {
         })
     }
 
+    /// Chaves de preferências que a tela pode guardar no banco.
+    const UI_KEYS: [&'static str; 1] = ["app_settings"];
+    /// Tamanho máximo de um valor guardado (texto JSON).
+    const MAX_UI_VALUE_BYTES: usize = 256 * 1024;
+
+    /// Lê um valor guardado pela tela (`None` se nunca foi gravado).
+    pub fn ui_value(&self, key: &str) -> Result<Option<String>, String> {
+        if !Self::UI_KEYS.contains(&key) {
+            return Err("Chave desconhecida.".into());
+        }
+        self.lock()?
+            .query_row("SELECT value FROM ui_settings WHERE key = ?1", [key], |r| r.get(0))
+            .optional()
+            .map_err(db_err)
+    }
+
+    /// Grava um valor da tela; tem de ser JSON válido.
+    pub fn set_ui_value(&self, key: &str, value: &str) -> Result<(), String> {
+        if !Self::UI_KEYS.contains(&key) {
+            return Err("Chave desconhecida.".into());
+        }
+        if value.len() > Self::MAX_UI_VALUE_BYTES || serde_json::from_str::<Value>(value).is_err() {
+            return Err("Valor inválido.".into());
+        }
+        self.lock()?
+            .execute(
+                "INSERT INTO ui_settings (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = ?2",
+                params![key, value],
+            )
+            .map_err(db_err)?;
+        Ok(())
+    }
+
     const MANAGER_WINDOW_KEY: &'static str = "manager_window";
 
     /// Lê a posição, o tamanho e o estado da janela do gestor de rotas guardados no banco local.
@@ -1594,6 +1628,19 @@ mod tests {
         let root = base.ancestors().last().unwrap().to_path_buf();
         assert!(validate_dir(&root).is_err());
         let _ = std::fs::remove_dir_all(base);
+    }
+
+    #[test]
+    fn preferencias_da_tela_ficam_no_banco() {
+        let dir = temp_dir("preferencias");
+        let lib = Library::open(&dir).unwrap();
+        assert_eq!(lib.ui_value("app_settings").unwrap(), None);
+        lib.set_ui_value("app_settings", r#"{"a":1}"#).unwrap();
+        lib.set_ui_value("app_settings", r#"{"a":2}"#).unwrap();
+        assert_eq!(lib.ui_value("app_settings").unwrap().as_deref(), Some(r#"{"a":2}"#));
+        assert!(lib.set_ui_value("outra", "{}").is_err());
+        assert!(lib.set_ui_value("app_settings", "não é json").is_err());
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

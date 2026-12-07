@@ -55,7 +55,7 @@ fn is_allowed_web_host(host: &str) -> bool {
 /// - `routes://…`
 pub fn shared_parts_of_url(raw: &str) -> Option<(String, String)> {
     let trimmed = raw.trim();
-    if trimmed.is_empty() || trimmed.len() > 4096 || trimmed.chars().any(char::is_control) {
+    if trimmed.is_empty() || trimmed.len() > 8192 || trimmed.chars().any(char::is_control) {
         return None;
     }
     let lower = trimmed.to_ascii_lowercase();

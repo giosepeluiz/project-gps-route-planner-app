@@ -259,6 +259,31 @@ pub fn library_save_window(
     state.current()?.save_manager_window(&window).map_err(failed)
 }
 
+/// Preferências da tela guardadas no banco local (computador e celular).
+#[tauri::command]
+pub fn library_get_value(state: State<'_, LibraryState>, key: String) -> Result<Option<String>, CommandError> {
+    state.current()?.ui_value(&key).map_err(failed)
+}
+
+#[tauri::command]
+pub fn library_set_value(
+    state: State<'_, LibraryState>,
+    key: String,
+    value: String,
+) -> Result<(), CommandError> {
+    state.current()?.set_ui_value(&key, &value).map_err(failed)
+}
+
+/// Horários "entre X e Y" para avisar o cliente, um par por chegada.
+#[tauri::command]
+pub fn arrival_windows(arrivals_ms: Vec<i64>, minutes: u32) -> Vec<(i64, i64)> {
+    arrivals_ms
+        .into_iter()
+        .take(64)
+        .map(|at| rotas_core::timefmt::arrival_window(at, minutes))
+        .collect()
+}
+
 /// Janela do sistema para escolher uma pasta. `None` = a pessoa cancelou (ou não há janela, como no celular).
 #[tauri::command]
 pub async fn pick_data_folder(app: tauri::AppHandle) -> Result<Option<String>, CommandError> {
