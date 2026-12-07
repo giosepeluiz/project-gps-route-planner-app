@@ -16,7 +16,7 @@ import {
 import { formatBytes } from "../lib/library";
 import { FolderIcon } from "./icons";
 import { formatDuration } from "../lib/format";
-import { ARRIVAL_WINDOW_OPTIONS, DEFAULT_SETTINGS, type FontSize, type SavedPlace, type Settings, type ThemeChoice } from "../lib/settings";
+import { ARRIVAL_WINDOW_OPTIONS, BRIGHTNESS_MIN, DEFAULT_SETTINGS, type FontSize, type SavedPlace, type Settings, type ThemeChoice } from "../lib/settings";
 import { resolvePlace, reversePlace } from "../lib/engine";
 import { PlaceField } from "./PlaceField";
 import { CloseIcon } from "./icons";
@@ -528,6 +528,23 @@ export function SettingsDialog({ t, settings, onChange, onClose, onRestartTutori
                 set("tripScreen", { ...settings.tripScreen, highBrightness: !settings.tripScreen.highBrightness })
               }
             />
+          )}
+          {isAndroid && settings.tripScreen.highBrightness && (
+            <Row title={t.settings.brightnessLevel}>
+              <div className="flex items-center gap-3">
+                <input
+                  type="range"
+                  min={BRIGHTNESS_MIN}
+                  max={100}
+                  step={5}
+                  value={settings.tripScreen.brightness}
+                  aria-label={t.settings.brightnessLevel}
+                  onChange={(e) => set("tripScreen", { ...settings.tripScreen, brightness: Number(e.target.value) })}
+                  className="h-8 w-full accent-[var(--color-accent)]"
+                />
+                <span className="tabular w-12 shrink-0 text-right text-compact font-medium">{settings.tripScreen.brightness}%</span>
+              </div>
+            </Row>
           )}
         </Section>
 

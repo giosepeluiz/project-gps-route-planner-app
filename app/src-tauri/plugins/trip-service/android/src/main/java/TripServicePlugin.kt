@@ -56,6 +56,8 @@ class LeaveAlertArgs {
 class ScreenModeArgs {
   var keepAwake: Boolean = false
   var highBrightness: Boolean = false
+  /** Brilho da viagem em porcentagem (20 a 100). */
+  var brightness: Int = 80
 }
 
 @InvokeArg
@@ -221,7 +223,7 @@ class TripServicePlugin(private val activity: Activity) : Plugin(activity) {
     invoke.resolve()
   }
 
-  /** Liga ou desliga tela sempre acesa e brilho máximo da janela (usado só durante a viagem). */
+  /** Liga ou desliga tela sempre acesa e o brilho escolhido para a janela (usado só durante a viagem). */
   @Command
   fun setScreenMode(invoke: Invoke) {
     val args = invoke.parseArgs(ScreenModeArgs::class.java)
@@ -233,7 +235,8 @@ class TripServicePlugin(private val activity: Activity) : Plugin(activity) {
       }
       val lp = activity.window.attributes
       lp.screenBrightness =
-        if (args.highBrightness) 1.0f else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+        if (args.highBrightness) args.brightness.coerceIn(20, 100) / 100f
+        else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
       activity.window.attributes = lp
       invoke.resolve()
     }

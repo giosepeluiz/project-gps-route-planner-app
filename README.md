@@ -6,7 +6,7 @@
 
 ### A melhor ordem para as suas paradas de carro, agora como aplicativo para Windows, Linux, macOS e Android.
 
-[![Versão](https://img.shields.io/badge/versão-0.4.3%20beta-f59e0b?style=for-the-badge)](https://github.com/giosepeluiz/project-gps-route-planner-app/releases)
+[![Versão](https://img.shields.io/badge/versão-0.4.4%20beta-f59e0b?style=for-the-badge)](https://github.com/giosepeluiz/project-gps-route-planner-app/releases)
 [![Site](https://img.shields.io/badge/versão%20web-rotas.arqueirover.de-2456d6?style=for-the-badge&logo=vercel&logoColor=white)](https://rotas.arqueirover.de)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24c8db?style=for-the-badge&logo=tauri&logoColor=white)](https://tauri.app)
 [![Rust](https://img.shields.io/badge/motor-Rust-b7410e?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org)
@@ -156,6 +156,7 @@ Suba a versão (`Cargo.toml`, `app/package.json`, `app/src-tauri/tauri.conf.json
 
 ### 0.4 · modo viagem completo e links da rota
 
+- **Brilho da viagem (0.4.4):** no Android, você escolhe o nível do brilho da tela durante a viagem (20 a 100%, 80% por padrão) em Configurações → Modo viagem.
 - **Previsão para o cliente (0.4.3):** o Resumo mostra, em cada parada, "entre HH:MM e HH:MM" (±10 min por padrão, ajustável), em múltiplos de 5.
 - **Saída e chegada padrão (0.4.3):** definidas nas Configurações, entram sozinhas numa rota nova e continuam editáveis; as preferências ficam também no banco local.
 - **Apelidos no link (0.4.3):** o nome de paradas renomeadas antes da 0.4.2 também vai no link.

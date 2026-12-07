@@ -616,9 +616,9 @@ export async function dismissLeaveAlert(): Promise<void> {
 }
 
 /** Controla tela sempre acesa e brilho máximo (somente quando em viagem). */
-export async function setTripScreenMode(keepAwake: boolean, highBrightness: boolean): Promise<void> {
+export async function setTripScreenMode(keepAwake: boolean, highBrightness: boolean, brightness: number): Promise<void> {
   if (!isAndroid()) return;
-  await invoke("plugin:trip-service|set_screen_mode", { keepAwake, highBrightness }).catch(() => null);
+  await invoke("plugin:trip-service|set_screen_mode", { keepAwake, highBrightness, brightness }).catch(() => null);
 }
 
 /** Lê URL compartilhada/intent recebida no Android (ACTION_VIEW ou ACTION_SEND). */

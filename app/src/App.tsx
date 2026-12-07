@@ -628,7 +628,7 @@ export function App() {
   useEffect(() => {
     const keepAwake = tripActive && settings.tripScreen.keepAwake;
     const highBright = tripActive && settings.tripScreen.highBrightness;
-    void setTripScreenMode(keepAwake, highBright);
+    void setTripScreenMode(keepAwake, highBright, settings.tripScreen.brightness);
 
     let wakeSentinel: WakeLockSentinel | null = null;
     let disposed = false;
@@ -649,10 +649,10 @@ export function App() {
       disposed = true;
       document.removeEventListener("visibilitychange", onVis);
       void wakeSentinel?.release().catch(() => null);
-      if (!tripActive) void setTripScreenMode(false, false);
+      if (!tripActive) void setTripScreenMode(false, false, 0);
     };
-  }, [tripActive, settings.tripScreen.keepAwake, settings.tripScreen.highBrightness]);
-  useEffect(() => () => void setTripScreenMode(false, false), []);
+  }, [tripActive, settings.tripScreen.keepAwake, settings.tripScreen.highBrightness, settings.tripScreen.brightness]);
+  useEffect(() => () => void setTripScreenMode(false, false, 0), []);
 
   // Ao começar a viagem todas as paradas ficam travadas na ordem em que estão (as novas entram
   // travadas no fim); ao terminar, voltam as travas que a pessoa tinha. Só ela muda a ordem.

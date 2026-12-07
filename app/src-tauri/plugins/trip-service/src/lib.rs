@@ -44,6 +44,7 @@ struct LeaveAlertArgs {
 struct ScreenModeArgs {
     keep_awake: bool,
     high_brightness: bool,
+    brightness: u8,
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -169,6 +170,7 @@ async fn set_screen_mode<R: Runtime>(
     app: tauri::AppHandle<R>,
     keep_awake: bool,
     high_brightness: bool,
+    brightness: u8,
 ) -> Result<(), String> {
     #[cfg(target_os = "android")]
     app.state::<TripService<R>>()
@@ -178,11 +180,12 @@ async fn set_screen_mode<R: Runtime>(
             ScreenModeArgs {
                 keep_awake,
                 high_brightness,
+                brightness: brightness.clamp(20, 100),
             },
         )
         .map_err(|e| e.to_string())?;
     #[cfg(not(target_os = "android"))]
-    let _ = (app, keep_awake, high_brightness);
+    let _ = (app, keep_awake, high_brightness, brightness);
     Ok(())
 }
 

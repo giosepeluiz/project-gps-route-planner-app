@@ -61,11 +61,23 @@ export interface UpdateSettings {
 export interface TripScreenSettings {
   keepAwake: boolean;
   highBrightness: boolean;
+  /** Brilho da tela durante a viagem, em porcentagem (vale com `highBrightness` ligado). */
+  brightness: number;
 }
+
+/** Faixa do controle de brilho. 80% lê bem ao sol sem esquentar tanto quanto o máximo. */
+export const BRIGHTNESS_MIN = 20;
+export const DEFAULT_BRIGHTNESS = 80;
+
+const brightnessOf = (value: unknown): number =>
+  typeof value === "number" && Number.isFinite(value)
+    ? Math.min(100, Math.max(BRIGHTNESS_MIN, Math.round(value)))
+    : DEFAULT_BRIGHTNESS;
 
 export const DEFAULT_TRIP_SCREEN: TripScreenSettings = {
   keepAwake: true,
   highBrightness: true,
+  brightness: DEFAULT_BRIGHTNESS,
 };
 
 /** Local favorito (saída ou chegada padrão). */
@@ -209,6 +221,7 @@ export function normalizeSettings(value: unknown): Settings {
     tripScreen: {
       keepAwake: (raw.tripScreen as Partial<TripScreenSettings> | undefined)?.keepAwake !== false,
       highBrightness: (raw.tripScreen as Partial<TripScreenSettings> | undefined)?.highBrightness !== false,
+      brightness: brightnessOf((raw.tripScreen as Partial<TripScreenSettings> | undefined)?.brightness),
     },
     // Só desliga com um "não" explícito.
     updates: { auto: (raw.updates as Partial<UpdateSettings> | undefined)?.auto !== false },
